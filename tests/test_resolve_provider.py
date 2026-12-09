@@ -57,3 +57,12 @@ def test_marker_written_only_when_notice_was_delivered(tmp_path):
     other = tmp_path / "b"; other.mkdir()
     assert mod.main({"MARKER_DIR": str(other)}, notify=lambda t: False) == 1
     assert not (other / ".notified").exists()
+
+
+def test_alpaca_keys_choose_alpaca_when_no_tradier_token():
+    p, msg = mod.decide({"TRADIER_TOKEN": "", "ALPACA_API_KEY_ID": "PK", "ALPACA_API_SECRET_KEY": "s"})
+    assert p == "alpaca" and "indicative" in msg
+    p, _ = mod.decide({"TRADIER_TOKEN": "t", "ALPACA_API_KEY_ID": "PK", "ALPACA_API_SECRET_KEY": "s"})
+    assert p == "tradier"
+    p, _ = mod.decide({"ALPACA_API_KEY_ID": "PK", "ALPACA_API_SECRET_KEY": ""})
+    assert p is None

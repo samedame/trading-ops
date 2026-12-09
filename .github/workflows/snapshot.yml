@@ -55,6 +55,8 @@ jobs:
         if: steps.guard.outputs.run == 'true'
         env:
           TRADIER_TOKEN: ${{ secrets.TRADIER_TOKEN }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           PROVIDER_ALLOW_FALLBACK: ${{ vars.PROVIDER_ALLOW_FALLBACK }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: python scripts/resolve_provider.py
@@ -64,6 +66,8 @@ jobs:
         env:
           TRADING_OPS_DB: ${{ runner.temp }}/snap.db
           TRADIER_TOKEN: ${{ secrets.TRADIER_TOKEN }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           PROVIDER: ${{ steps.provider.outputs.provider }}
         run: |
           set -euo pipefail
