@@ -148,6 +148,45 @@ class TradierProvider:
                                              {"symbol": symbol, "expiration": expiry, "greeks": "true"}), expiry)
 
 
+class AlpacaProvider:
+    """Alpaca's free market data (ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY), added 2026-12-09 when Tradier market data
+    began to need a funded account. Option bid/ask are Alpaca's *indicative* feed (derived from OPRA, not exchange
+    quotes), so every stored row has source "alpaca-indicative". Greeks and IV come from Alpaca; open interest is not in
+    the free snapshots and is stored as NULL. VIX comes from yfinance when available (Alpaca has no index data)."""
+    name = "alpaca-indicative"
+
+    def __init__(self):
+        from . import alpaca_options as alp
+        if not alp.have_keys():
+            raise RuntimeError("ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY are not set")
+        self._alp = alp
+
+    def spot(self, symbol: str) -> float:
+        return self._alp.stock_last(symbol)
+
+    def vix(self) -> Optional[float]:
+        try:
+            return YFinanceProvider().vix()
+        except Exception:
+            return None
+
+    def expirations(self, symbol: str) -> list[str]:
+        s = self.spot(symbol)
+        rows = self._alp.chain(symbol, type="call", exp_gte=market_today(), strike_gte=round(s * 0.97, 2),
+                               strike_lte=round(s * 1.03, 2))
+        return sorted({r["exp"].isoformat() for r in rows if r["root"] == symbol.upper()})
+
+    def chain(self, symbol: str, expiry: str) -> list[Quote]:
+        e = date.fromisoformat(expiry)
+        out = []
+        for r in self._alp.chain(symbol, exp_gte=e, exp_lte=e):
+            if r["root"] != symbol.upper() or r["exp"] != e:
+                continue
+            out.append(Quote(expiry, r["K"], r["cp"], _clean(r["bid"]), _clean(r["ask"]), _clean(r["iv"]),
+                             _clean(r["delta"]), _clean(r["volume"]), None))
+        return out
+
+
 def parse_tradier_chain(payload: dict, expiry: str) -> list[Quote]:
     opts = (payload.get("options") or {}).get("option") or []
     if isinstance(opts, dict):

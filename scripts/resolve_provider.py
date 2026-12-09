@@ -6,6 +6,7 @@ named differently, the snapshot quietly came from yfinance (delayed, no greeks) 
 
 Now:
   * TRADIER_TOKEN present                      -> provider=tradier
+  * else ALPACA_API_KEY_ID + ALPACA_API_SECRET_KEY present -> provider=alpaca (free; indicative option quotes, labelled)
   * TRADIER_TOKEN missing, PROVIDER_ALLOW_FALLBACK=1 -> provider=yfinance, and a visible warning is printed
   * TRADIER_TOKEN missing, fallback NOT allowed -> post a Discord notice (best effort) and exit 1
 
@@ -25,11 +26,15 @@ def decide(env: dict) -> tuple:
     """Return (provider | None, message). provider None means: fail loudly."""
     if (env.get("TRADIER_TOKEN") or "").strip():
         return "tradier", "Provider: tradier (TRADIER_TOKEN is set)."
+    if (env.get("ALPACA_API_KEY_ID") or "").strip() and (env.get("ALPACA_API_SECRET_KEY") or "").strip():
+        return "alpaca", ("Provider: alpaca (TRADIER_TOKEN is not set; Alpaca free data, indicative option quotes, "
+                          "stored with source alpaca-indicative).")
     if (env.get("PROVIDER_ALLOW_FALLBACK") or "").strip() == "1":
         return "yfinance", ("WARNING: TRADIER_TOKEN is not set; PROVIDER_ALLOW_FALLBACK=1, so this snapshot uses "
                             "yfinance (delayed, no greeks).")
-    return None, ("trading-ops chain snapshot has no TRADIER_TOKEN secret, so it would silently use yfinance data. "
-                  "Set the secret, or set the repo Variable PROVIDER_ALLOW_FALLBACK=1 to accept yfinance on purpose.")
+    return None, ("trading-ops chain snapshot has no TRADIER_TOKEN or Alpaca secrets, so it would silently use yfinance data. "
+                  "Add the two free Alpaca key secrets (see README) or TRADIER_TOKEN, or set the repo Variable "
+                  "PROVIDER_ALLOW_FALLBACK=1 to accept yfinance on purpose.")
 
 
 def main(env=None, notify=None) -> int:

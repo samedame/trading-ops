@@ -26,3 +26,11 @@ python -m trading_ops scorecard
 Python 3.10+. Only the snapshotter needs third-party packages.
 
 Not investment advice. The thresholds are copied from your project's verdicts; they are minimum bars, not promises.
+
+## Chain snapshot provider: Alpaca (2026-12-09)
+
+Tradier market data now needs a funded account. `scripts/resolve_provider.py` picks, in order: `tradier` when
+`TRADIER_TOKEN` is set, else **`alpaca`** when the repo secrets `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` are set
+(free paper account, no deposit), else `yfinance` only if `PROVIDER_ALLOW_FALLBACK=1`, else it fails loudly.
+Alpaca rows are stored with `source = alpaca-indicative`: free-plan option bid/ask are derived from OPRA, not exchange
+quotes, and open interest is NULL. Greeks and IV come from Alpaca; VIX from yfinance.

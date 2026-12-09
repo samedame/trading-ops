@@ -64,7 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sn = sub.add_parser("snapshot")
     sn.add_argument("--symbols", default="SPY,QQQ,IWM"); sn.add_argument("--slot", default="close")
-    sn.add_argument("--provider", choices=("yfinance", "tradier"), default="yfinance")
+    sn.add_argument("--provider", choices=("yfinance", "tradier", "alpaca"), default="yfinance")
     sn.add_argument("--max-dte", type=int, default=45)
 
     ex = sub.add_parser("export-chains")
@@ -134,7 +134,8 @@ def main(argv: list[str] | None = None) -> int:
                 out({"collateral_per_contract": need, "capital": cap, "contracts_fully_secured": int(cap // need),
                      "tradable": cap >= need})
     elif args.cmd == "snapshot":
-        prov = snapshot.YFinanceProvider() if args.provider == "yfinance" else snapshot.TradierProvider()
+        prov = {"yfinance": snapshot.YFinanceProvider, "tradier": snapshot.TradierProvider,
+                "alpaca": snapshot.AlpacaProvider}[args.provider]()
         n = snapshot.snapshot(conn, prov, [s.strip() for s in args.symbols.split(",")], args.slot, args.max_dte)
         print(f"stored {n} quotes")
     elif args.cmd == "export-chains":
